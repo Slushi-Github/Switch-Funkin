@@ -2,7 +2,7 @@
 <project>
 	<!-- _________________________ Application Settings _________________________ -->
 
-	<app title="FNF: Switch Funkin'" file="SwitchFunkin" packageName="com.slushi.switchfunkin" package="com.slushi.switchfunkin" main="Main" version="1.2.0" company="Slushi" />
+	<app title="FNF': Switch Funkin'" file="SwitchFunkin" packageName="com.slushi.switchfunkin" package="com.slushi.switchfunkin" main="Main" version="2.0.0" company="Slushi" />
 
 	<!--Switch Export with Unique ApplicationID and Icon 
 	(Slushi Note: Where is this supposed to be used? In normal Lime, APP_ID isn't really used...)-->
@@ -18,22 +18,30 @@
 	<assets path="assets/SwitchFunkinAssets" rename="assets/SwitchFunkinAssets" include="*"/>
 
 	<section if="switch">
+		<!-- Switch Funkin' root path -->
+		<haxedef name="LIME_SWITCH_ROOT_PATH" value="sdmc:/switch/Switch-Funkin" />
+
+		<!-- Enable downloading assets -->
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_TITLE" value="Switch Funkin' - Assets" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_MESSAGE" value="The game needs to download assets to play. This may take a few minutes depending on your internet connection. Please wait..." />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_BAR_COLORS" value="0xa03e7e,0x00ffff,0x12fa05,0xf9393f" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_BACKGROUND" value="0x000000" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_URL" value="https://github.com/Slushi-Github/Switch-Funkin/releases/download/2.0.0/SwitchFunkin-assets.zip" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_SIGNATURE_URL" value="https://github.com/Slushi-Github/Switch-Funkin/releases/latest/download/SwitchFunkin-assets-table.txt" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_SHA256" value="d524ba2ff148dd93" />
+		<haxedef name="LIME_SWITCH_DOWNLOAD_ASSETS_OPTIONAL" />
+
+		<!-- Disable the posibility of opening the game in applet mode -->
+		<haxedef name="LIME_SWITCH_NO_APPLET" />
+
 		<!-- Allow touch controls for PlayState -->
 		<define name="TOUCH_CONTROLS_ALLOWED" />
-
+		
 		<!-- Enable videos for Switch build -->
 		<define name="VIDEOS_ALLOWED" />
 
-		<!-- Required for Switch for use the correct renderer -->
-		<haxedef name="lime-opengl" />
-		<haxedef name="lime-cairo" value="false" />
-		<set name="LIME_CAIRO" value="0" />
-		<set name="LIME_OPENGL" value="1" />
-
+		<!-- libs -->
 		<haxelib name="hx_libnx"/>
-		<haxelib name="hxswitchvideo"/>
-
-		<define name="SWITCHVIDEO_LOGGING" if="hxswitchvideo"/>
 
 		<!-- CHANGE THIS TO YOUR SWITCH IP -->
 		<config:switch ip="192.168.1.140"/>

@@ -52,7 +52,7 @@ class SlushiMain {
 	inline public static function getPath(file:String = ""):String {
         if (file == null || file == "") return "";
         
-		final finalFile = #if switch 'romfs:/' + #end 'assets/SwitchFunkinAssets/$file';
+		final finalFile = 'assets/SwitchFunkinAssets/$file';
         if (!FileSystem.exists(finalFile)) {
             SlDebug.log('File not found: $finalFile', ERROR);
             return "";
@@ -73,7 +73,7 @@ class SlushiMain {
 			http.onData = function(data:String)
 			{
 				var newVersion:String = data.split('\n')[0].trim();
-				SlDebug.log('GitHub version: $newVersion, your version: $localVersion');
+				SlDebug.log('GitHub version: [$newVersion], this version: [$localVersion]');
 				OutdatedSubState.updateVersion = newVersion;
 				if (newVersion != localVersion)
 				{

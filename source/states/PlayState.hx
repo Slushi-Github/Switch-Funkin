@@ -268,6 +268,9 @@ class PlayState extends MusicBeatState
 	public static var nextReloadAll:Bool = false;
 	override public function create()
 	{
+		// set performance overclock mode 
+		SwitchUtils.overlockMode = 1;
+
 		//SlDebug.log('Playback Rate: ' + playbackRate);
 		_lastLoadedModDirectory = Mods.currentModDirectory;
 		Paths.clearStoredMemory();
@@ -1731,7 +1734,7 @@ class PlayState extends MusicBeatState
 		#if switch
 		if (SwitchUtils.appState == AppletStateMode.APP_SUSPENDED || SwitchUtils.appState == AppletStateMode.APP_OUT_OF_FOCUS) {
 			if (startedCountdown && canPause) {
-				var ret:Dynamic = callOnScripts('onPause', null, true);
+				final ret:Dynamic = callOnScripts('onPause', null, true);
 				if(ret != LuaUtils.Function_Stop) {
 					openPauseMenu();
 				}
@@ -3240,6 +3243,9 @@ class PlayState extends MusicBeatState
 	}
 
 	override function destroy() {
+		// To default overlock mode
+		SwitchUtils.overlockMode = 0;
+
 		if (psychlua.CustomSubstate.instance != null)
 		{
 			closeSubState();

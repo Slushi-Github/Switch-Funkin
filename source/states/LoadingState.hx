@@ -89,6 +89,9 @@ class LoadingState extends MusicBeatState
 	#end
 	override function create()
 	{
+		// Set `fast load` mode
+		SwitchUtils.overlockMode = 2;
+
 		persistentUpdate = true;
 		barGroup = new FlxSpriteGroup();
 		add(barGroup);
@@ -321,6 +324,9 @@ class LoadingState extends MusicBeatState
 
 		if (stopMusic && FlxG.sound.music != null)
 			FlxG.sound.music.stop();
+
+		// To default overlock mode
+		SwitchUtils.overlockMode = 0;
 
 		FlxG.camera.visible = false;
 		MusicBeatState.switchState(target);
@@ -718,12 +724,7 @@ class LoadingState extends MusicBeatState
 		{
 			var path:String = Paths.getPath('characters/$char.json', TEXT);
 			#if MODS_ALLOWED
-			#if switch
-			var fsPath:String = Paths.toFileSystemPath(path);
-			var character:Dynamic = Json.parse(File.getContent(fsPath));
-			#else
 			var character:Dynamic = Json.parse(File.getContent(path));
-			#end
 			#else
 			var character:Dynamic = Json.parse(Assets.getText(path));
 			#end
@@ -783,22 +784,6 @@ class LoadingState extends MusicBeatState
 
 		if (!Paths.currentTrackedSounds.exists(file))
 		{
-			#if switch
-			var fsPath:String = Paths.toFileSystemPath(file);
-			if (FileSystem.exists(fsPath))
-			{
-				var sound:Sound = Sound.fromFile(fsPath);
-				mutex.acquire();
-				Paths.currentTrackedSounds.set(file, sound);
-				mutex.release();
-			}
-			else if (beepOnNull)
-			{
-				SlDebug.log('SOUND NOT FOUND: $key, PATH: $path');
-				FlxG.log.error('SOUND NOT FOUND: $key, PATH: $path');
-				return FlxAssets.getSound('flixel/sounds/beep');
-			}
-			#else
 			if (#if sys FileSystem.exists(file) || #end OpenFlAssets.exists(file, SOUND))
 			{
 				var sound:Sound = #if sys Sound.fromFile(file) #else OpenFlAssets.getSound(file, false) #end;
@@ -812,7 +797,6 @@ class LoadingState extends MusicBeatState
 				FlxG.log.error('SOUND NOT FOUND: $key, PATH: $path');
 				return FlxAssets.getSound('flixel/sounds/beep');
 			}
-			#end
 		}
 		mutex.acquire();
 		Paths.localTrackedAssets.push(file);
@@ -836,20 +820,6 @@ class LoadingState extends MusicBeatState
 
 			var file:String = Paths.getPath(requestKey, IMAGE);
 
-			#if switch
-			var fsPath:String = Paths.toFileSystemPath(file);
-			if (FileSystem.exists(fsPath))
-			{
-				var bitmap:BitmapData = BitmapData.fromFile(fsPath);
-				mutex.acquire();
-				requestedBitmaps.set(file, bitmap);
-				originalBitmapKeys.set(file, requestKey);
-				mutex.release();
-				return bitmap;
-			}
-			else
-				SlDebug.log('no such image $key exists');
-			#else
 			if (#if sys FileSystem.exists(file) || #end OpenFlAssets.exists(file, IMAGE))
 			{
 				#if sys
@@ -866,7 +836,6 @@ class LoadingState extends MusicBeatState
 			}
 			else
 				SlDebug.log('no such image $key exists');
-			#end
 		}
 		catch (e:haxe.Exception)
 		{

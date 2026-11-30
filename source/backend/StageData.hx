@@ -1,20 +1,9 @@
 package backend;
 
-import flixel.FlxSprite;
-import flixel.graphics.FlxGraphic;
-import flixel.util.FlxColor;
-import backend.Paths;
+import openfl.utils.Assets;
+import haxe.Json;
 import backend.Song;
 import psychlua.ModchartSprite;
-#if !switch
-import openfl.utils.Assets;
-#end
-#if sys
-import sys.FileSystem;
-import sys.io.File;
-#end
-
-using StringTools;
 
 typedef StageFile =
 {
@@ -87,18 +76,7 @@ class StageData
 			stage = 'stage';
 
 		var stageFile:StageFile = getStageFile(stage);
-
-		if (stageFile != null)
-		{
-			forceNextDirectory = stageFile.directory;
-			// IMPORTANTE: Esto le dice a Paths dónde buscar primero (ej: 'week7')
-			Paths.setCurrentLevel(forceNextDirectory);
-		}
-		else
-		{
-			forceNextDirectory = '';
-			Paths.setCurrentLevel('shared');
-		}
+		forceNextDirectory = (stageFile != null) ? stageFile.directory : ''; // preventing crashes
 	}
 
 	public static function getStageFile(stage:String):StageFile
@@ -106,12 +84,7 @@ class StageData
 		try
 		{
 			var path:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
-
-			#if switch
-			var fsPath = Paths.toFileSystemPath(path);
-			if (FileSystem.exists(fsPath))
-				return cast tjson.TJSON.parse(File.getContent(fsPath));
-			#elseif MODS_ALLOWED
+			#if MODS_ALLOWED
 			if (FileSystem.exists(path))
 				return cast tjson.TJSON.parse(File.getContent(path));
 			#else
@@ -119,14 +92,10 @@ class StageData
 				return cast tjson.TJSON.parse(Assets.getText(path));
 			#end
 		}
-		catch (e:haxe.Exception)
-		{
-			trace('Error loading stage file ($stage): ' + e.message);
-		}
 		return dummy();
 	}
 
-	public static function vanillaSongStage(songName:String):String
+	public static function vanillaSongStage(songName):String
 	{
 		switch (songName)
 		{
@@ -150,7 +119,7 @@ class StageData
 		return 'stage';
 	}
 
-	public static var reservedNames:Array<String> = ['gf', 'gfGroup', 'dad', 'dadGroup', 'boyfriend', 'boyfriendGroup'];
+	public static var reservedNames:Array<String> = ['gf', 'gfGroup', 'dad', 'dadGroup', 'boyfriend', 'boyfriendGroup']; // blocks these names from being used on stage editor's name input text
 
 	public static function addObjectsToState(objectList:Array<Dynamic>, gf:FlxSprite, dad:FlxSprite, boyfriend:FlxSprite, ?group:Dynamic = null,
 			?ignoreFilters:Bool = false)
@@ -158,7 +127,7 @@ class StageData
 		var addedObjects:Map<String, FlxSprite> = [];
 		for (num => data in objectList)
 		{
-			if (addedObjects.exists(data.name))
+			if (addedObjects.exists(data))
 				continue;
 
 			switch (data.type)
@@ -255,24 +224,22 @@ class StageData
 				default:
 					var err = '[Stage .JSON file] Unknown sprite type detected: ${data.type}';
 					trace(err);
+					FlxG.log.error(err);
 			}
 		}
 		return addedObjects;
 	}
 
-	public static function validateVisibility(filters:Int):Bool
+	public static function validateVisibility(filters:LoadFilters)
 	{
 		if ((filters & STORY_MODE) == STORY_MODE)
 			if (!PlayState.isStoryMode)
 				return false;
+			else if ((filters & FREEPLAY) == FREEPLAY)
+				if (PlayState.isStoryMode)
+					return false;
 
-		if ((filters & FREEPLAY) == FREEPLAY)
-			if (PlayState.isStoryMode)
-				return false;
-
-		if (ClientPrefs.data.lowQuality)
-			return (filters & LOW_QUALITY) == LOW_QUALITY;
-
-		return (filters & HIGH_QUALITY) == HIGH_QUALITY;
+		return ((ClientPrefs.data.lowQuality && (filters & LOW_QUALITY) == LOW_QUALITY)
+			|| (!ClientPrefs.data.lowQuality && (filters & HIGH_QUALITY) == HIGH_QUALITY));
 	}
 }

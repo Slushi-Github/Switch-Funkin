@@ -274,6 +274,13 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	 */
 	function updateButton():Void
 	{
+		// If the input that was holding this button is gone (released while the
+		// button was not updating, focus loss, or a recycled touch), release it.
+		// Otherwise the lane would stay pressed and swallow the next tap, since
+		// FlxInput.press() does not set JUST_PRESSED while it is already pressed.
+		if (currentInput != null && !currentInput.pressed)
+			onUpHandler();
+
 		var overlapFound = checkTouchOverlap();
 
 		if (currentInput != null && currentInput.justReleased && overlapFound)
@@ -292,11 +299,12 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 			#if desktop
 			var button = FlxMouseButton.getByID(FlxMouseButtonID.LEFT);
 			if (checkInput(FlxG.mouse, button, button.justPressedPosition, camera))
+				overlap = true;
 			#else
 			for (touch in FlxG.touches.list)
 				if (checkInput(touch, touch, touch.justPressedPosition, camera))
+					overlap = true;
 			#end
-			overlap = true;
 		}
 
 		return overlap;
@@ -333,7 +341,13 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		{
 			// Allow 'swiping' to press a button (dragging it over the button while pressed)
 			if (allowSwiping && input.pressed)
+			{
+				// The button must remember which input is holding it. Without this,
+				// a lane pressed by dragging a finger onto it has no owner and its
+				// release can never be detected (then it stays pressed forever).
+				currentInput = input;
 				onDownHandler();
+			}
 			else
 				onOverHandler();
 		}
@@ -404,6 +418,7 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 	{
 		status = TouchButton.NORMAL;
 		input.release();
+		currentInput = null;
 		onOut.fire(); // Order matters here, because onOut.fire() could cause a state change and destroy this object.
 	}
 

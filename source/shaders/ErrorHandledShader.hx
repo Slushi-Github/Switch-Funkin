@@ -40,10 +40,10 @@ class ErrorHandledShader extends FlxShader implements IErrorHandler
 		var errMsg:String = "";
 		var dateNow:String = Date.now().toString().replace(" ", "_").replace(":", "'");
 
-		if (!FileSystem.exists(#if switch "sdmc:/switch/Switch-Funkin/shaderCrashes/" #else './shaderCrashes/' #end))
-			FileSystem.createDirectory(#if switch "sdmc:/switch/Switch-Funkin/shaderCrashes/" #else './shaderCrashes/' #end);
+		if (!FileSystem.exists('shaderCrashes'))
+			FileSystem.createDirectory('shaderCrashes');
 
-		var crashLogPath:String = #if switch 'sdmc:/switch/Switch-Funkin/shaderCrashes/shader_${shaderName}_${dateNow}.txt' #else './shaderCrashes/shader_${shaderName}_${dateNow}.txt' #end;
+		var crashLogPath:String = 'shaderCrashes/shader_${shaderName}_${dateNow}.txt';
 		File.saveContent(crashLogPath, error);
 		#if !switch
 		Application.current.window.alert('Error log saved at: $crashLogPath', alertTitle);

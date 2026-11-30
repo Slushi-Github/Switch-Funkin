@@ -9,7 +9,7 @@ import flixel.math.FlxMath;
 #if hxvlc
 import hxvlc.flixel.FlxVideoSprite;
 #elseif (switch && VIDEOS_ALLOWED)
-import switchvideo.SwitchVideo;
+import slushi.nx.SwitchVideo;
 #end
 
 class VideoSprite extends FlxSpriteGroup

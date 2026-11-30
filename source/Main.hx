@@ -19,7 +19,6 @@ import lime.app.Application;
 import haxe.PosInfos;
 
 import states.TitleState;
-import slushi.states.InAppletModeState;
 
 #if HSCRIPT_ALLOWED
 import crowplexus.iris.Iris;
@@ -42,6 +41,11 @@ import haxe.io.Path;
 #end
 
 import backend.Highscore;
+
+#if CRASH_HANDLER
+import sys.FileSystem;
+import sys.io.File;
+#end
 
 // NATIVE API STUFF, YOU CAN IGNORE THIS AND SCROLL //
 #if (linux && !debug)
@@ -88,19 +92,10 @@ class Main extends Sprite
 		Sys.setCwd(Path.addTrailingSlash(Context.getExternalFilesDir()));
 		#elseif ios
 		Sys.setCwd(lime.system.System.applicationStorageDirectory);
-		#elseif switch
-		Sys.setCwd("romfs:/");
 		#end
 
 		#if (VIDEOS_ALLOWED && !switch)
 		hxvlc.util.Handle.init(#if (hxvlc >= "1.8.0")  ['--no-lua'] #end);
-		#end
-
-		#if (switch && hxswitchvideo)
-		switchvideo.backend.SwitchVideoLog.logCallBack = function(msg:String, ?pos:haxe.PosInfos)
-		{
-			SlDebug.log(msg, INFO, pos);
-		}
 		#end
 
 		#if LUA_ALLOWED
@@ -109,8 +104,9 @@ class Main extends Sprite
 		Mods.loadTopMod();
 
 		#if switch
-		flixel.util.FlxSave._SWITCH_SAVE_PATH = "sdmc:/switch/Switch-Funkin/saves";
+		migrateLegacySwitchSaves();
 		#end
+
 		FlxG.save.bind('funkin', CoolUtil.getSavePath());
 		Highscore.load();
 
@@ -185,7 +181,7 @@ class Main extends Sprite
 		#end
 
 		#if switch
-		addChild(new SlGame(game.width, game.height, SwitchUtils.isRunningAsApplet() ? InAppletModeState : game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
+		addChild(new SlGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
 		#else
 		addChild(new FlxGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
 		#end
@@ -242,6 +238,62 @@ class Main extends Sprite
 		}
 	}
 
+	#if switch
+	/**
+		Older builds kept saves in `<root>/saves/SwitchFunkinSave`. The current
+		layout mirrors a normal target (`<root>/LimeSwitchData/<company>/<app>`),
+		so move anything found there once, before `FlxSave` reads it.
+	 */
+	static function migrateLegacySwitchSaves():Void
+	{
+		var storage:String = lime.system.System.applicationStorageDirectory;
+
+		if (storage == null || storage == "")
+			return;
+
+		// cwd is <root>/APP_CONTENT, so the old saves are not relative to it.
+		// storage is <root>/LimeSwitchData/<company>/<app>/; the extra ".."
+		// absorbs the trailing slash and leaves <root>.
+		var legacy:String = Path.normalize(storage + "/../../../../saves/SwitchFunkinSave");
+
+		if (!FileSystem.exists(legacy))
+			return;
+
+		// Same calculation FlxSave uses: storage + "/../../../" + localPath.
+		var target:String = Path.normalize(storage + "/../../../" + CoolUtil.getSavePath());
+
+		Sys.println('[saves] migrating "$legacy" -> "$target"');
+		moveDirectoryContents(legacy, target);
+	}
+
+	static function moveDirectoryContents(from:String, to:String):Void
+	{
+		if (!FileSystem.exists(to))
+			FileSystem.createDirectory(to);
+
+		for (entry in FileSystem.readDirectory(from))
+		{
+			var src:String = from + "/" + entry;
+			var dst:String = to + "/" + entry;
+
+			if (FileSystem.isDirectory(src))
+			{
+				moveDirectoryContents(src, dst);
+			}
+			else
+			{
+				if (!FileSystem.exists(dst))
+					File.saveBytes(dst, File.getBytes(src));
+
+				FileSystem.deleteFile(src);
+			}
+		}
+
+		if (FileSystem.readDirectory(from).length == 0)
+			FileSystem.deleteDirectory(from);
+	}
+	#end
+
 	// Code was entirely made by sqirra-rng for their fnf engine named "Izzy Engine", big props to them!!!
 	// very cool person for real they don't get enough credit for their work
 	#if CRASH_HANDLER
@@ -256,7 +308,7 @@ class Main extends Sprite
 		dateNow = dateNow.replace(" ", "_");
 		dateNow = dateNow.replace(":", "'");
 
-		path = #if switch "sdmc:/switch/Switch-Funkin/crash/" #else "./crash/" #end + "SwitchFunkin_" + dateNow + ".txt";
+		path = "crash/SwitchFunkin_" + dateNow + ".txt";
 
 		for (stackItem in callStack)
 		{
@@ -281,13 +333,8 @@ class Main extends Sprite
 		errMsg += "\nError: " + e.error;
 		errMsg += "\n--------\nPlease report this error to the GitHub page:\nhttps://github.com/Slushi-Github/Switch-Funkin/issues\n";
 
-		#if !switch
-		if (!FileSystem.exists("./crash/"))
-			FileSystem.createDirectory("./crash/");
-		#else
-		if (!FileSystem.exists("sdmc:/switch/Switch-Funkin/crash/"))
-			FileSystem.createDirectory("sdmc:/switch/Switch-Funkin/crash/");
-		#end
+		if (!FileSystem.exists("crash"))
+			FileSystem.createDirectory("crash");
 
 		File.saveContent(path, errMsg + "\n");
 
@@ -306,7 +353,7 @@ class Main extends Sprite
 
 		SlushiMain.destroy();
 		
-		Sys.exit(1);
+		lime.system.System.exit(1);
 	}
 
 	/**
@@ -347,17 +394,12 @@ class Main extends Sprite
 
 		mainText += callStackText + '\n\nError: ' + message;
 
-		var path:String = #if switch "sdmc:/switch/Switch-Funkin/crash/SwitchFunkinCPP_" #else "./crash/SwitchFunkinCPP_" #end
+		var path:String = "crash/SwitchFunkinCPP_"
 			+ Date.now().toString().replace(" ", "_").replace(":", "'")
 			+ ".txt";
 
-		#if switch
-		if (!FileSystem.exists("sdmc:/switch/Switch-Funkin/crash/"))
-			FileSystem.createDirectory("sdmc:/switch/Switch-Funkin/crash/");
-		#else
-		if (!FileSystem.exists("./crash/"))
-			FileSystem.createDirectory("./crash/");
-		#end
+		if (!FileSystem.exists("crash"))
+			FileSystem.createDirectory("crash");
 		File.saveContent(path, mainText);
 
 		Sys.println(editorError + "\n------\nError: " + message);
@@ -370,7 +412,7 @@ class Main extends Sprite
 
 		SlushiMain.destroy();
 
-		Sys.exit(1);
+		lime.system.System.exit(1);
 	}
 	#end
 }

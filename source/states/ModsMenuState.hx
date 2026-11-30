@@ -786,11 +786,7 @@ class ModsMenuState extends MusicBeatState
 			fileStr += '$mod|$on';
 		}
 
-		#if switch
-		var path:String = "sdmc:/switch/Switch-Funkin/modsList.txt";
-		#else
 		var path:String = 'modsList.txt';
-		#end
 
 		try
 		{

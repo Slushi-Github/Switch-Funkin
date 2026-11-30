@@ -54,6 +54,11 @@ class SwitchUtils {
 	public static var appState(get, never):AppletStateMode;
 
 	/**
+	 * The current overlock mode.
+	 */
+	public static var overlockMode(default, set):Int;
+
+	/**
 	 * Checks if the application is running on Applet mode.
 	 * @return Bool
 	 */
@@ -66,7 +71,6 @@ class SwitchUtils {
 		return false;
 		#end
 	}
-
 
     /**
      * Shows an error message
@@ -109,6 +113,17 @@ class SwitchUtils {
 		}
 		#else
 		return AppletStateMode.APP_UNKNOWN;
+		#end
+	}
+
+	private static inline function set_overlockMode(val:Int):Int
+	{
+		#if switch
+		SlDebug.log('Set overlock mode to $val');
+		untyped __global__.nx_perf_apply(val);
+		return val;
+		#else
+		return 0;
 		#end
 	}
 }

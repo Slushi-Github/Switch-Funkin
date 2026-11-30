@@ -1,13 +1,7 @@
 package objects;
 
-#if !switch
 import openfl.utils.Assets;
-#end
 import haxe.Json;
-#if sys
-import sys.FileSystem;
-import sys.io.File;
-#end
 
 typedef MenuCharacterFile =
 {
@@ -59,24 +53,16 @@ class MenuCharacter extends FlxSprite
 				dontPlayAnim = true;
 			default:
 				var characterPath:String = 'images/menucharacters/' + character + '.json';
+
 				var path:String = Paths.getPath(characterPath, TEXT);
-
-				var fileExists:Bool = false;
-				#if switch
-				var fsPath = Paths.toFileSystemPath(path);
-				fileExists = FileSystem.exists(fsPath);
-				#elseif MODS_ALLOWED
-				fileExists = FileSystem.exists(path);
+				#if MODS_ALLOWED
+				if (!FileSystem.exists(path))
 				#else
-				fileExists = Assets.exists(path);
+				if (!Assets.exists(path))
 				#end
-
-				if (!fileExists)
 				{
-					path = Paths.getSharedPath('images/menucharacters/' + DEFAULT_CHARACTER + '.json');
-					#if switch
-					fsPath = Paths.toFileSystemPath(path);
-					#end
+					path = Paths.getSharedPath('characters/' + DEFAULT_CHARACTER +
+						'.json'); // If a character couldn't be found, change him to BF just to prevent a crash
 					color = FlxColor.BLACK;
 					alpha = 0.6;
 				}
@@ -84,16 +70,7 @@ class MenuCharacter extends FlxSprite
 				var charFile:MenuCharacterFile = null;
 				try
 				{
-					#if switch
-					if (FileSystem.exists(fsPath))
-						charFile = Json.parse(File.getContent(fsPath));
-					else
-					{
-						SlDebug.log('Menu character JSON not found: $fsPath', ERROR);
-						makeGraphic(1, 1, 0x00000000);
-						return;
-					}
-					#elseif MODS_ALLOWED
+					#if MODS_ALLOWED
 					charFile = Json.parse(File.getContent(path));
 					#else
 					charFile = Json.parse(Assets.getText(path));
@@ -101,19 +78,10 @@ class MenuCharacter extends FlxSprite
 				}
 				catch (e:Dynamic)
 				{
-					SlDebug.log('Error loading menu character file of "$character": $e', ERROR);
-					makeGraphic(1, 1, 0x00000000);
-					return;
+					trace('Error loading menu character file of "$character": $e');
 				}
 
 				frames = Paths.getSparrowAtlas('menucharacters/' + charFile.image);
-				if (frames == null)
-				{
-					SlDebug.log('Error loading menu character atlas: menucharacters/' + charFile.image, ERROR);
-					makeGraphic(1, 1, 0x00000000);
-					return;
-				}
-
 				animation.addByPrefix('idle', charFile.idle_anim, 24);
 
 				var confirmAnim:String = charFile.confirm_anim;

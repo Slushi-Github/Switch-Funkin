@@ -1247,9 +1247,8 @@ class FunkinLua {
 			#if TRANSLATIONS_ALLOWED
 			path = Paths.getPath('data/$songPath/${dialogueFile}_${ClientPrefs.data.language}.json', TEXT);
 
-			#if switch
 			if (!Paths.fileExists('data/$songPath/${dialogueFile}_${ClientPrefs.data.language}.json', TEXT))
-			#elseif MODS_ALLOWED
+			#if MODS_ALLOWED
 			if (!FileSystem.exists(path))
 			#else
 			if (!Assets.exists(path, TEXT))
@@ -1259,9 +1258,7 @@ class FunkinLua {
 
 			luaTrace('startDialogue: Trying to load dialogue: ' + path);
 
-			#if switch
-			if (!Paths.fileExists('data/$songPath/$dialogueFile.json', TEXT))
-			#elseif MODS_ALLOWED
+			#if MODS_ALLOWED
 			if(FileSystem.exists(path))
 			#else
 			if(Assets.exists(path, TEXT))

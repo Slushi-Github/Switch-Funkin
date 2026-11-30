@@ -24,11 +24,7 @@ class CoolUtil
 
 		try {
 			#if sys
-			#if switch
-			var fsPath = Paths.toFileSystemPath(path);
-			#else
 			var fsPath = path;
-			#end
 
 			if (FileSystem.exists(fsPath))
 				daList = File.getContent(fsPath).trim().split('\n');
@@ -161,12 +157,8 @@ class CoolUtil
 	@:access(flixel.util.FlxSave.validate)
 	inline public static function getSavePath():String
 	{
-		#if switch
-		return "SwitchFunkinSave";
-		#else
 		final company:String = FlxG.stage.application.meta.get('company');
 		return '${company}/${flixel.util.FlxSave.validate(FlxG.stage.application.meta.get('file'))}';
-		#end
 	}
 
 	public static function setTextBorderFromString(text:FlxText, border:String)

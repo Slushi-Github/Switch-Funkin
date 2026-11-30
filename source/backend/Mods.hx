@@ -1,13 +1,7 @@
 package backend;
 
-#if !switch
 import openfl.utils.Assets;
-#end
 import haxe.Json;
-#if sys
-import sys.FileSystem;
-import sys.io.File;
-#end
 
 typedef ModsList =
 {
@@ -79,18 +73,8 @@ class Mods
 		defaultDirectory = defaultDirectory.trim();
 		if (!defaultDirectory.endsWith('/'))
 			defaultDirectory += '/';
-
-		#if switch
-		// On Switch, don't prepend assets/ for paths that already have romfs:/ or sdmc:/
-		if (!defaultDirectory.startsWith('romfs:/') && !defaultDirectory.startsWith('sdmc:/'))
-		{
-			if (!defaultDirectory.startsWith('assets/'))
-				defaultDirectory = 'assets/$defaultDirectory';
-		}
-		#else
 		if (!defaultDirectory.startsWith('assets/'))
 			defaultDirectory = 'assets/$defaultDirectory';
-		#end
 
 		var mergedList:Array<String> = [];
 		var paths:Array<String> = directoriesWithFile(defaultDirectory, path);
@@ -115,21 +99,9 @@ class Mods
 	inline public static function directoriesWithFile(path:String, fileToFind:String, mods:Bool = true)
 	{
 		var foldersToCheck:Array<String> = [];
-
-		#if switch
-		// Normalize path for Switch
-		var normalizedPath = path;
-		if (!normalizedPath.startsWith("romfs:/") && !normalizedPath.startsWith("sdmc:/"))
-			normalizedPath = "romfs:/" + normalizedPath;
-
-		// Main folder
-		if (FileSystem.exists(normalizedPath + fileToFind))
-			foldersToCheck.push(normalizedPath + fileToFind);
-		#else
 		// Main folder
 		if (FileSystem.exists(path + fileToFind))
 			foldersToCheck.push(path + fileToFind);
-		#end
 
 		// Week folder
 		if (Paths.currentLevel != null && Paths.currentLevel != path)
@@ -150,7 +122,7 @@ class Mods
 					foldersToCheck.push(folder);
 			}
 
-			// Then "mods/" main folder
+			// Then "PsychEngine/mods/" main folder
 			var folder:String = Paths.mods(fileToFind);
 			if (FileSystem.exists(folder) && !foldersToCheck.contains(folder))
 				foldersToCheck.push(Paths.mods(fileToFind));
@@ -188,7 +160,7 @@ class Mods
 			}
 			catch (e:Dynamic)
 			{
-				SlDebug.log(e);
+				trace(e);
 			}
 		}
 		#end
@@ -206,15 +178,9 @@ class Mods
 		#if MODS_ALLOWED
 		try
 		{
-			#if switch
-			var modsListPath = "sdmc:/switch/Switch-Funkin/modsList.txt";
-			#else
-			var modsListPath = 'modsList.txt';
-			#end
-
-			for (mod in CoolUtil.coolTextFile(modsListPath))
+			for (mod in CoolUtil.coolTextFile('modsList.txt'))
 			{
-				// SlDebug.log('Mod: $mod');
+				// trace('Mod: $mod');
 				if (mod.trim().length < 1)
 					continue;
 
@@ -228,7 +194,7 @@ class Mods
 		}
 		catch (e)
 		{
-			SlDebug.log(e);
+			trace(e);
 		}
 		#end
 		return list;
@@ -237,50 +203,28 @@ class Mods
 	private static function updateModList()
 	{
 		#if MODS_ALLOWED
-		#if switch
-		var modsListPath = "sdmc:/switch/Switch-Funkin/modsList.txt";
-		// Ensure the directory exists on Switch
-		var modsDir = "sdmc:/switch/Switch-Funkin";
-		if (!FileSystem.exists(modsDir))
-		{
-			try
-			{
-				FileSystem.createDirectory(modsDir);
-			}
-			catch (e:Dynamic)
-			{
-				SlDebug.log('Failed to create mods directory: $e');
-			}
-		}
-		#else
-		var modsListPath = 'modsList.txt';
-		#end
-
 		// Find all that are already ordered
 		var list:Array<Array<Dynamic>> = [];
 		var added:Array<String> = [];
 		try
 		{
-			if (FileSystem.exists(modsListPath))
+			for (mod in CoolUtil.coolTextFile('modsList.txt'))
 			{
-				for (mod in CoolUtil.coolTextFile(modsListPath))
+				var dat:Array<String> = mod.split("|");
+				var folder:String = dat[0];
+				if (folder.trim().length > 0
+					&& FileSystem.exists(Paths.mods(folder))
+					&& FileSystem.isDirectory(Paths.mods(folder))
+					&& !added.contains(folder))
 				{
-					var dat:Array<String> = mod.split("|");
-					var folder:String = dat[0];
-					if (folder.trim().length > 0
-						&& FileSystem.exists(Paths.mods(folder))
-						&& FileSystem.isDirectory(Paths.mods(folder))
-						&& !added.contains(folder))
-					{
-						added.push(folder);
-						list.push([folder, (dat[1] == "1")]);
-					}
+					added.push(folder);
+					list.push([folder, (dat[1] == "1")]);
 				}
 			}
 		}
 		catch (e)
 		{
-			SlDebug.log(e);
+			trace(e);
 		}
 
 		// Scan for folders that aren't on modsList.txt yet
@@ -307,16 +251,9 @@ class Mods
 			fileStr += values[0] + '|' + (values[1] ? '1' : '0');
 		}
 
-		try
-		{
-			File.saveContent(modsListPath, fileStr);
-			updatedOnState = true;
-			// SlDebug.log('Saved modsList.txt');
-		}
-		catch (e:Dynamic)
-		{
-			SlDebug.log('Failed to save modsList.txt: $e');
-		}
+		File.saveContent('modsList.txt', fileStr);
+		updatedOnState = true;
+		// trace('Saved modsList.txt');
 		#end
 	}
 

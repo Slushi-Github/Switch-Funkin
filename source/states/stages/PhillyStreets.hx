@@ -136,8 +136,10 @@ class PhillyStreets extends BaseStage
 		add(abot);
 		
 		// #if !switch // The Switch has performance issues with this shader
-		if (ClientPrefs.data.shaders)
+		if (ClientPrefs.data.shaders) {
+			SwitchUtils.overlockMode = 4;
 			setupRainShader();
+		}
 		// #end
 
 		var _song = PlayState.SONG;

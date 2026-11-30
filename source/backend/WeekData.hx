@@ -3,10 +3,6 @@ package backend;
 import lime.utils.Assets;
 import openfl.utils.Assets as OpenFlAssets;
 import haxe.Json;
-#if sys
-import sys.FileSystem;
-import sys.io.File;
-#end
 
 typedef WeekFile =
 {
@@ -131,52 +127,31 @@ class WeekData
 			}
 		}
 
-	#if MODS_ALLOWED
-	for (i in 0...directories.length)
-	{
-		var directory:String = directories[i] + 'weeks/';
-		#if switch
-		var fsPath = Paths.toFileSystemPath(directory);
-		if (FileSystem.exists(fsPath))
+		#if MODS_ALLOWED
+		for (i in 0...directories.length)
 		{
-			var listOfWeeks:Array<String> = CoolUtil.coolTextFile(directory + 'weekList.txt');
-		#else
-		if (FileSystem.exists(directory))
-		{
-			var listOfWeeks:Array<String> = CoolUtil.coolTextFile(directory + 'weekList.txt');
-		#end
-			for (daWeek in listOfWeeks)
+			var directory:String = directories[i] + 'weeks/';
+			if (FileSystem.exists(directory))
 			{
-				var path:String = directory + daWeek + '.json';
-				#if switch
-				var fsPath = Paths.toFileSystemPath(path);
-				if (FileSystem.exists(fsPath))
-				#else
-				if (FileSystem.exists(path))
-				#end
+				var listOfWeeks:Array<String> = CoolUtil.coolTextFile(directory + 'weekList.txt');
+				for (daWeek in listOfWeeks)
 				{
-					addWeek(daWeek, path, directories[i], i, originalLength);
+					var path:String = directory + daWeek + '.json';
+					if (FileSystem.exists(path))
+					{
+						addWeek(daWeek, path, directories[i], i, originalLength);
+					}
 				}
-			}
 
-			#if switch
-			for (file in FileSystem.readDirectory(fsPath))
-			#else
-			for (file in FileSystem.readDirectory(directory))
-			#end
-			{
-				var path = haxe.io.Path.join([directory, file]);
-				#if switch
-				var fsCheckPath = Paths.toFileSystemPath(path);
-				if (!FileSystem.isDirectory(fsCheckPath) && file.endsWith('.json'))
-				#else
-				if (!FileSystem.isDirectory(path) && file.endsWith('.json'))
-				#end
+				for (file in FileSystem.readDirectory(directory))
 				{
-					addWeek(file.substr(0, file.length - 5), path, directories[i], i, originalLength);
+					var path = haxe.io.Path.join([directory, file]);
+					if (!FileSystem.isDirectory(path) && file.endsWith('.json'))
+					{
+						addWeek(file.substr(0, file.length - 5), path, directories[i], i, originalLength);
+					}
 				}
 			}
-		}
 		}
 		#end
 	}
@@ -208,18 +183,10 @@ class WeekData
 	{
 		var rawJson:String = null;
 		#if MODS_ALLOWED
-		#if switch
-		var fsPath = Paths.toFileSystemPath(path);
-		if (FileSystem.exists(fsPath))
-		{
-			rawJson = File.getContent(fsPath);
-		}
-		#else
 		if (FileSystem.exists(path))
 		{
 			rawJson = File.getContent(path);
 		}
-		#end
 		#else
 		if (OpenFlAssets.exists(path))
 		{
