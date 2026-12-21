@@ -416,6 +416,18 @@ class LoadingState extends MusicBeatState
 	static var dontPreloadDefaultVoices:Bool = false;
 	static function _startPool()
 	{
+		#if switch
+		// HxNXRuntime reserves a fixed pool of thread stacks: a stack belongs to
+		// its OS thread for as long as the thread exists, and FixedThreadPool
+		// workers never exit on their own, so every pool created here keeps its
+		// workers alive. _startPool runs from getNextState, prepareToSong and
+		// _threadFunc, so a single song load used to orphan two pools and leak
+		// their slots; once the pool is full the next thread runs inline, and a
+		// worker loop never returns. Reuse the pool that is already alive:
+		// _loaded() is the only place that shuts it down.
+		if (threadPool != null) return;
+		#end
+
 		#if MULTITHREADED_LOADING
 		#if switch
 		// The switch has 4 threads, so we decrease it by 1 to account for the Main thread

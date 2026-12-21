@@ -53,19 +53,27 @@ Open the Homebrew Menu **from an official game** (usually by holding the **R** b
 
 For now, I do not offer an NSP file to install it directly on the console and skip the Homebrew Menu step.
 
+If you're still having trouble understanding, feel free to check out this tutorial on how to install it (although the option through the Home App Store is the simplest and most straightforward):
+
+[*"**UPDATED TUTORIAL** Friday Night Funkin' On Nintendo Switch + Mods"*](https://youtu.be/N1KKi4veVg0?si=yU9ZIL0Ibev-X68z) by [@j4mesw0ng](https://www.youtube.com/@j4mesw0ng) on Youtube.
+
 ## Mods and others
 
 Once you open the game at least once, and after it has downloaded the assets, the SD card looks like this:
 
 ```text
 sdmc:/switch/Switch-Funkin/
-├── APP_CONTENT/          assets (downloaded or copied from the ZIP)
-│   ├── mods/             your mods, exactly like Psych Engine
+├── APP_CONTENT/          General Lime program content (Downloaded or copied from the ZIP)
+│   ├── assets/           The assets of the engine
+│   ├── manifest/         Lime's assets data
+│   ├── mods/             Your mods, exactly like Psych Engine
 │   ├── crash/            Haxe crash logs
-│   └── shaderCrashes/    shader error logs
-├── LimeSwitchData/       writable data root (Lime)
+│   ├── shaderCrashes/    Shader error logs
+│   ├── do NOT readme.txt Original old FNF' thing
+│   └── modsList.txt      Psych Engine's own mods list thing
+├── LimeSwitchData/       Writable data root (Lime)
 ├── Slushi/
-│   └── SwitchFunkin/     save data (standard HaxeFlixel .sol files)
+│   └── SwitchFunkin/     save data (Standard HaxeFlixel .sol files)
 └── nativeCrashes/        native crash reports
 ```
 
