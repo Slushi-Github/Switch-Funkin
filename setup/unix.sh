@@ -10,9 +10,9 @@ haxelib setup ~/haxelib
 echo "Installing dependencies..."
 echo "This might take a few moments depending on your internet speed."
 
-haxelib install flixel 5.6.1
-haxelib install flixel-addons 3.2.2
-haxelib install flixel-tools 1.5.1
+haxelib install flixel 5.6.1 --skip-dependencies
+haxelib install flixel-addons 3.2.2 --skip-dependencies
+haxelib install flixel-tools 1.5.1 --skip-dependencies
 haxelib install hscript-iris 1.1.3
 haxelib install tjson 1.4.0
 haxelib install hxdiscord_rpc 1.2.4
@@ -21,13 +21,13 @@ haxelib install openfl 9.3.3
 haxelib install format
 haxelib install hxp
 haxelib install crossbyte
+haxelib install lime
 
 # Nintendo Switch stack: libhxcpp + HxNXRuntime + lime-switch.
 # Stock hxcpp and the old hxcpp-nx / lime-nx forks are no longer used.
 haxelib install libhxcpp
 haxelib run libhxcpp setup
 haxelib git hx-nx-runtime https://github.com/Slushi-Github/HxNXRuntime.git
-haxelib git lime https://github.com/openfl/lime.git
 haxelib git lime-switch https://github.com/Slushi-Github/lime-switch.git
 haxelib git hx_libnx https://github.com/Slushi-Github/hx_libnx.git
 

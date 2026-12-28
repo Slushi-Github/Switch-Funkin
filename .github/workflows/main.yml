@@ -20,17 +20,10 @@ jobs:
       - name: Install Linux dependencies
         run: |
           apt-get update
-          apt-get install -y \
-            libgl1-mesa-dev libglu1-mesa-dev g++-multilib gcc-multilib \
-            libasound2-dev libx11-dev libxext-dev libxi-dev libxrandr-dev \
-            libxinerama-dev libpulse-dev libmbedtls-dev libpng-dev \
-            libturbojpeg-dev libuv1-dev libvorbis-dev libvulkan-dev zip
+          apt-get install -y wget git libgc-dev coreutils
 
       - name: Install Haxe 4.3.7
         run: |
-          apt-get update
-          apt-get install -y wget git neko libgc-dev coreutils
-
           echo "=== DOWNLOADING HAXE FROM GITHUB ==="
           wget https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-linux64.tar.gz
           mkdir haxe_temp
@@ -54,19 +47,24 @@ jobs:
           echo "=== SYNCING DEVKITPRO REPOS ==="
           dkp-pacman -Sy --noconfirm || echo "::warning:: The devkitPro repositories could not be synchronized (possible rate limit). Attempting to install using the existing cache..."
 
+          # lime-switch only needs these portlibs; everything else
+          # (SDL2, Cairo, pixman, FreeType, libpng, zlib, LZMA) is
+          # compiled from source into liblime.a by lime-switch, and the
+          # SDL2 addons/curl/opus/flac/modplug/mpg123/webp/glad/glm/
+          # cmake/vorbisidec from the old lime-nx workflow are gone.
+          # switch-ffmpeg and switch-harfbuzz pull bzip2, dav1d,
+          # libass, libfribidi and freetype transitively.
           echo "=== INSTALLING SWITCH LIBRARIES ==="
           dkp-pacman -S --needed --noconfirm \
-            switch-bzip2 switch-cmake switch-curl switch-flac \
-            switch-freetype switch-glad switch-glm switch-harfbuzz \
-            switch-libdrm_nouveau switch-libjpeg-turbo switch-libmodplug \
-            switch-libogg switch-libopus switch-libpng switch-libvorbis \
-            switch-libvorbisidec switch-libwebp switch-mesa switch-mpg123 \
-            switch-openal-soft switch-opusfile switch-pkg-config switch-sdl2 \
-            switch-sdl2_gfx switch-sdl2_image switch-sdl2_mixer \
-            switch-sdl2_net switch-sdl2_ttf switch-tools switch-zlib \
-            switch-liblua51 switch-dav1d switch-ffmpeg switch-libarchive \
-            switch-libass switch-libexpat switch-libfribidi switch-libmpv \
-            switch-libplacebo switch-libzstd switch-lz4
+            switch-dev switch-mesa switch-openal-soft \
+            switch-libvorbis switch-libjpeg-turbo switch-ffmpeg switch-harfbuzz
+          echo "========="
+
+      - name: Cache haxelib installs
+        uses: actions/cache@v4
+        with:
+          path: ~/haxelib
+          key: ${{ runner.os }}-haxelib-${{ hashFiles('setup/unix.sh') }}
 
       - name: Install Haxe libraries
         run: |
@@ -77,9 +75,25 @@ jobs:
           haxelib list
           echo "========="
 
+      - name: Cache lime-switch native sources
+        uses: actions/cache@v4
+        with:
+          # The Lime native sources downloaded by `lime rebuild switch`
+          # (the haxelib release ships no project/ sources). Reused
+          # across runs; bump the key or delete the folder to force a
+          # fresh download after a Lime version change.
+          path: ~/haxelib/lime-switch/git/project/limeSource
+          key: ${{ runner.os }}-limesource
+          restore-keys: |
+            ${{ runner.os }}-limesource-
+
       - name: Build Lime for Switch
         run: |
           echo "=== REBUILDING LIME FOR SWITCH ==="
+          # Downloads the matching Lime native sources once (haxelib
+          # release has no project/ sources) into
+          # lime-switch/project/limeSource/<version> and reuses the
+          # cache on later builds.
           haxelib run lime rebuild switch
           echo "========="
 
