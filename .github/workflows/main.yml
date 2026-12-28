@@ -24,6 +24,9 @@ jobs:
 
       - name: Install Haxe 4.3.7
         run: |
+          apt-get update
+          apt-get install -y wget git neko libgc-dev coreutils
+
           echo "=== DOWNLOADING HAXE FROM GITHUB ==="
           wget https://github.com/HaxeFoundation/haxe/releases/download/4.3.7/haxe-4.3.7-linux64.tar.gz
           mkdir haxe_temp
